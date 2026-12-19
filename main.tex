@@ -1,0 +1,586 @@
+\documentclass[11pt]{article}
+\usepackage[letterpaper,top=1.02in,bottom=1in,left=1.12in,right=1.12in,headheight=16pt]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype,xcolor,tikz}
+\usepackage[hidelinks]{hyperref}
+\definecolor{ink}{HTML}{172E44}
+\definecolor{sea}{HTML}{006F70}
+\definecolor{copper}{HTML}{A54524}
+\hypersetup{pdftitle={The price of the last unit},pdfsubject={Finite prophet inequalities and optimal auctions}}
+\newcommand{\E}{\mathbb E}
+\newcommand{\R}{\mathbb R}
+\newcommand{\ind}{\mathbf 1}
+\newcommand{\Pp}{\mathbb P}
+\newcommand{\id}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\lead}[1]{\par\medskip\noindent{\color{sea}\bfseries #1}\quad}
+\newcommand{\pg}[2]{\clearpage\noindent{\small\color{sea}\bfseries #1\hfill FINITE MARKETS}\par
+\vspace{4pt}{\color{ink}\hrule height .6pt}\vspace{8pt}
+\noindent{\LARGE\color{ink}\bfseries #2}\par\medskip}
+\newcommand{\pin}[1]{\par\smallskip\noindent{\footnotesize\color{ink}\textsc{Lean}\enspace #1}\par}
+\newcommand{\fig}[2]{\par\noindent\begin{minipage}{\linewidth}\small
+\textbf{\color{ink}Figure #1.}\enspace #2\end{minipage}\par}
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{1.1em}
+\setlength{\abovedisplayskip}{8pt}
+\setlength{\belowdisplayskip}{8pt}
+\linespread{1.105}
+\raggedbottom
+\begin{document}
+\thispagestyle{empty}
+\noindent{\color{sea}\bfseries MARKET DESIGN\hfill ONLINE ALLOCATION}\par
+\vspace{7pt}{\color{ink}\hrule height .8pt}\vspace{20pt}
+\noindent{\huge\bfseries\color{ink}The price of the last unit}\par
+\vspace{9pt}
+\noindent{\Large Finite prophet inequalities and the revenue cost\\[3pt]
+of sequential posted prices}\par
+\vspace{18pt}
+\noindent\textbf{Abstract}\quad
+A seller has $k$ identical units and faces $n$ independent, single-unit buyers
+in a fixed order. A price can be too high, leaving units idle, or too low,
+blocking valuable late arrivals. We quantify both effects with the first
+two moments of capped sales. For $k\ge2$, one threshold with independent
+tie coins guarantees a fraction $R_{n,k}$ of the expected offline optimum
+simultaneously in all fixed orders, where
+\[
+ \boxed{\displaystyle R_{n,k}=\frac12+\frac{n(k-2)+k}{6nk+12n+2k}.}
+\]
+A stronger cubic inequality admits rational certificates without a root
+solver. The one-unit constant is exactly $1/2$. We construct ironed scores
+from finite price menus, prove the optimal-auction benchmark, and translate
+the same guarantees into revenue guarantees for personalized prices.
+An exact sum of local losses characterizes equality with that benchmark.
+The proofs cover real-valued finite laws and are checked in Lean~4.
+
+\lead{What a spot seller can infer}
+A buyer who will pay one unit for sure can be expensive to serve. If the
+next buyer pays $100$ with probability $1/100$ and zero otherwise, selling
+immediately yields one. Waiting also yields one in expectation. An informed
+seller takes the better buyer and earns $1.99$ in expectation. Reversing
+the order allows the sequential seller to earn the full $1.99$.
+
+\lead{Contribution and scope}
+We give a finite-horizon moment proof, a price-menu construction, and a
+common accounting identity for opportunity losses. The one-unit guarantee
+and the multi-unit balancing rule have established precedents. We make no
+optimality claim for $R_{n,k}$ when $k>1$. The proof uses neither a continuous
+density nor a large-market limit.
+
+\lead{Application}
+For a single dispatch window, interpret one unit as one interchangeable
+GPU slot. The capacity formulas describe the incremental value of keeping
+one more slot available at the same prices. Jobs that span several windows,
+require multiple devices, or can strategically delay their arrival fall
+outside this model.
+
+\vfill
+\noindent{\small\color{ink}\textsc{Keywords}\quad prophet inequalities, critical payments, finite support, ironing, Lean 4}
+
+\pg{01 \quad MODEL}{The order of information}
+Buyer $i$ draws a score $X_i$ from a known finite law $d_i$. All draws
+are independent. An adversary may fix any permutation before draws or tie
+coins are observed. A seller knows the laws, sees the current score, and
+can allocate at most one unit per arrival, irrevocably. Unused units have
+zero terminal value. For welfare the scores are nonnegative buyer values.
+For revenue they will be signed, buyer-specific functions of those values.
+
+\lead{The offline benchmark}
+For a realized list $x$, let $B_k(x)$ be the sum of its $k$ largest positive
+entries, padding with zeros. With $B_0=B_k(\varnothing)=0$, the recursion
+\[
+ B_{j+1}(x_i,x)=\max\{B_{j+1}(x),\,x_i+B_j(x)\}
+\]
+compares the two decisions at $i$. Write $W_k=\E B_k(X)$. Each feasible
+Boolean choice vector has score at most $B_k$, and taking the second branch
+at equality defines a maximizing vector. This fixes the same tie priority at
+every report. The benchmark is invariant under permutations of the laws.
+
+\lead{A static rule with atoms}
+At threshold $t$ take a score strictly above $t$ and take equality with
+probability $b\in[0,1]$, while stock lasts. Write
+\[
+ g(x)=\ind_{\{x>t\}}+b\ind_{\{x=t\}},\qquad
+ q_i=\E g(X_i),\quad e_i=\E[X_i g(X_i)],\quad h_i=\E(X_i-t)^+ .
+\]
+One may draw all acceptance coins in advance, including coins for arrivals
+after a stockout. Let $N_i$ count the potential acceptances strictly before
+$i$, and $N$ their final total. Define
+\[
+ Y=\min(N,k),\quad m=\E Y,\quad a=\Pp(N<k),\quad
+ a_i=\Pp(N_i<k),\qquad H=\sum_i h_i.
+\]
+Here $a_i$ is the probability that the seller can serve buyer $i$. Independence
+gives expected online score $A_k=\sum_i a_i e_i$. This formula requires
+availability to be independent of the arriving type.
+
+\lead{How the proof represents time}
+Lean lists store the newest arrival at the head. Extending a history
+by one buyer is a single list constructor. The function \id{walk}
+evaluates a test function of $Y$ by mixing the unchanged state with
+$j\mapsto\min(j+1,k)$. The expectation \id{joint} nests finite weighted
+sums. Their product form encodes independence explicitly.
+\pin{\id{best}, \id{winner}, \id{capBound}, \id{opt_perm}, \id{walk_perm}.}
+
+\pg{02 \quad ONE UNIT}{A sharp guarantee with a single price}
+\lead{Theorem 1}
+For one unit, $t=W_1/2$ guarantees $A_1\ge W_1/2$ for every fixed order and
+every tie probability. No larger uniform constant holds for static thresholds.
+
+\lead{Proof}
+Since $e_i=tq_i+h_i$ and $a_i\ge a$, the threshold collects at least
+$t(1-a)+aH$. The maximum positive score is bounded by the price
+plus all positive excesses. Thus $H\ge W_1-t=t$. The two terms add to at
+least $t$. This mean-threshold argument follows the balanced analysis of
+Kleinberg and Weinberg [2] and avoids a median convention at atoms.
+
+For sharpness take $X_1=1$, then $X_2=1/p$ with probability $p\in(0,1)$
+and zero otherwise. The prophet gets $2-p$. With $c=g(1)$, every static
+rule earns
+\[
+ c+(1-c)g(1/p)\le1.
+\]
+The weak threshold at one attains one. For any $r>1/2$ choose
+$p=(r-1/2)/r$ to get $1<r(2-p)$. This proves sharpness with two draws.
+In reverse order the weak threshold at one accepts the large value if it
+appears, then uses the certain fallback.
+\begin{center}\input{witness.tex}\end{center}
+\fig{1}{Expected score divided by $W_1$ for the weak threshold at one.
+The horizontal labels give $1/p$ on a doubling grid.
+\textcolor{copper}{Certain buyer first} gives $1/(2-p)$.
+\textcolor{sea}{Rare buyer first} gives one. The same two curves arise
+for the corresponding revenue offers in the finite auction example.}
+
+\lead{Interpretation}
+A guarantee that holds in every order can coexist with a large difference
+between two orders. Here the gap in expected score is $1-p$ despite the
+identical multiset of laws.
+\pin{\id{half}, \id{order_half}, \id{witness}, \id{sharp}, \id{stopping}, \id{revenue_witness}.}
+
+\pg{03 \quad MULTIPLE UNITS}{Balancing utilization and availability}
+\lead{Theorem 2}
+For $t\ge0$, the payment and surplus decomposition and the offline bound are
+\[
+ A_k=tm+\sum_i a_i h_i,\qquad
+ \sum_i a_i h_i\ge aH,\qquad W_k\le kt+H. \tag{1}
+\]
+For $k>0$ these imply $A_k\ge \min(m/k,a)W_k$. If $t=0$ the stronger
+$A_k\ge a W_k$ holds irrespective of $m$.
+
+\lead{Proof}
+Each potential sale moves $Y$ up by one only if the pre-arrival state is
+below capacity. Its expected increment is $a_iq_i$. Sum the identity
+$e_i=tq_i+h_i$ after multiplying by $a_i$. All excess terms are
+nonnegative and $a_i\ge a$. On any path, each of at most $k$ selected
+scores contributes at most $t$ plus its excess. This proves (1).
+The term $tm$ is literal price revenue in the welfare model. On virtual scores
+the same algebra describes a score decomposition.
+
+\lead{Selecting one rule}
+Write $G(t,b)=m-ka$. There exist $t\ge0$ and $b\in[0,1]$ satisfying
+\[
+ G(t,b)\le0,\qquad t=0\quad\text{or}\quad G(t,b)=0. \tag{2}
+\]
+If $G(0,0)\le0$, keep that strict zero threshold. Otherwise scan the
+positive support points upward and take the first $t$ with $G(t,0)\le0$.
+At the largest point strict acceptance is impossible, so the scan succeeds.
+Let $v$ be the preceding positive point, or zero. The strict rule at $v$
+is identical on the support to the weak rule at $t$. Hence $G(t,1)>0$.
+The finite recurrence for $Y$ is polynomial in $b$. The intermediate value
+theorem supplies a root between zero and one.
+
+\lead{Uniformity across permutations}
+The transition operators for independent Bernoulli successes commute.
+They are affine combinations of the identity and the same capped increment
+operator. Both $m$ and $a$ are therefore unchanged by permutations. Applying
+(1) to (2) yields $A_k\ge aW_k$ in every order using the same $t,b$.
+
+This is a finite-support implementation of the balancing principle of
+Chawla, Devanur and Lykouris [3]. A common tie probability means independent
+coins with the same bias. One shared random coin would change the law of $Y$.
+\pin{\id{decomposition}, \id{rent_bound}, \id{guarantee}, \id{select_price}, \id{priced}.}
+
+\pg{04 \quad MOMENTS}{A finite-horizon variance argument}
+\lead{Theorem 3}
+Write $V=\operatorname{Var}Y$. For every threshold with valid tie coins,
+\[
+ nV\le nm-m^2,\qquad (1-a)(k-m)^2\le aV\quad(a>0). \tag{3}
+\]
+For a rule satisfying (2) and $k>0$ it follows that
+\[
+ \boxed{\quad a\ge \tfrac12,\qquad nk(1-a)^3\le a^2\bigl(n-k(1-a)\bigr).\quad} \tag{4}
+\]
+
+\lead{Upper variance bound}
+Suppose a new independent buyer qualifies with probability $q$. The actual
+increment $I$ has mean $d=qa$ and variance $d-d^2$. Its covariance with
+prior sales is
+\[
+ \E[YI]-md=q\{m-k(1-a)-ma\}=-q(1-a)(k-m)\le0.
+\]
+Thus $V'\le V+d-d^2$. After the first arrival the bound follows from the
+Bernoulli variance, including the case of zero capacity. For $n>0$ the
+inductive step uses
+\[
+ \frac{m^2}{n}+d^2-\frac{(m+d)^2}{n+1}=\frac{(m-nd)^2}{n(n+1)}.
+\]
+This is where the finite horizon enters the guarantee.
+
+\lead{Lower variance bound}
+The random variable $k-Y$ vanishes at capacity. Cauchy--Schwarz applied
+with $\ind_{\{Y<k\}}$ gives $(k-m)^2\le a\E[(k-Y)^2]$. Expanding gives
+the second bound in (3). Lean uses the nonnegative square of
+$a(Y-k)+(k-m)\ind_{\{Y<k\}}$ to prove the same inequality.
+
+\lead{Eliminating the mean}
+Under (2), $k(1-a)\le m\le ka$, so $a\ge1/2$. Substitute $k-m\ge k(1-a)$
+in the lower bound, then bound the upper term using
+\[
+ nk^2(1-a)^3\le a\,m(n-m)\le a\,ka\{n-k(1-a)\}.
+\]
+The factor $n-m$ is nonnegative because each arrival can take at most one
+unit. Cancelling the positive $k$ proves (4), including the empty horizon.
+\pin{\id{mean_range}, \id{square_add}, \id{variance}, \id{lower}, \id{cubic}.}
+
+\pg{05 \quad GUARANTEES}{An explicit ratio and a sharper test}
+\lead{Theorem 4}
+For every finite $n$ and integer $k\ge2$, the rule in (2) satisfies
+$A_k\ge R_{n,k}W_k$ in every fixed order, where
+\[
+ R_{n,k}=\frac12+\frac{n(k-2)+k}{6nk+12n+2k}>\frac12.
+\]
+For $n>0$ one can also certify $A_k\ge(1-z)W_k$ by exhibiting $z\ge0$ with
+\[
+ (1-z)^2(n-kz)\le nkz^3. \tag{5}
+\]
+
+\lead{Proof}
+On $1/2\le a\le1$, put $d=a-1/2$. Convexity or direct factorization gives
+\[
+ (1-a)^3\ge\tfrac18-\tfrac34d,\qquad
+ a^2\le\tfrac14+\tfrac32d,\qquad a^2(1-a)\ge(1-a)/4 .
+\]
+Using all three in (4) gives
+$(6nk+12n+2k)d\ge n(k-2)+k$. For the sharper test, suppose $z<1-a$.
+Then $nkz^3<nk(1-a)^3$ while $(1-z)^2(n-kz)$ is at least
+$a^2(n-k(1-a))$, contradicting (4) and (5).
+\begin{center}\input{bounds.tex}\end{center}
+\fig{2}{Certified fractions for $n=64$ at the indicated capacities $k$.
+The \textcolor{sea}{upper curve} uses (5) with an upper dyadic bracket
+for $z$. The \textcolor{copper}{lower curve} uses $R_{64,k}$.
+Labels are discrete scenarios with equal spacing.}
+
+\lead{Reading the bound}
+At $k=2$ the rational improvement is $1/(12n+2)$. The cubic test also
+permits $z=k^{-1/3}$, giving a bound that approaches one as capacity grows.
+These moment bounds can leave substantial slack. For example, when $k=n$,
+serving all positive scores achieves the full optimum. Tight results for the
+static policy class use a different analysis [4].
+\pin{\id{rate_gt}, \id{rate_bound}, \id{test_bound}, \id{multi}, \id{abundant}.}
+
+\pg{06 \quad REVENUE}{Ironing directly from a menu of prices}
+A risk-neutral buyer has private value $v$ on a finite nonempty set
+$S\subset[0,\infty)$ with strictly positive mass at each point. Utility is
+value times service minus payment. Adjoin a refusal price $\max S+1$.
+For a menu price $p$ define $Q_p=\Pp(v\ge p)$ and $R_p=pQ_p$. For $p<r$
+define a slope and an ironed score by
+\[
+ s(p,r)=\frac{R_p-R_r}{Q_p-Q_r},\qquad
+ \phi(x)=\max_{p\le x}\min_{r>x}s(p,r),\quad x\in S. \tag{6}
+\]
+All extrema range over the augmented menu. Positive mass gives strictly
+decreasing $Q_p$. Increasing $x$ enlarges the outer choice and shrinks the
+inner choice, so $\phi$ is nondecreasing.
+
+\lead{Theorem 5}
+Let $F(t)=\max_p(R_p-tQ_p)$. The least maximizing price admits precisely
+$\phi(v)\ge t$, and the greatest admits precisely $\phi(v)>t$. Moreover
+\[
+ F(t)=\E(\phi(v)-t)^+,\qquad
+ R_p\le\E[\phi(v)\ind_{\{v\ge p\}}]. \tag{7}
+\]
+Equality in the second expression holds for both extreme maximizing prices.
+
+\lead{Proof}
+The difference between two menu profits at cost $t$ is
+$(s(p,r)-t)(Q_p-Q_r)$. Hence some price at most $x$ weakly beats every
+price above $x$ exactly when $\phi(x)\ge t$. Strictly beating all higher
+prices is equivalent to $\phi(x)>t$. These comparisons give both tie rules.
+
+For the first identity in (7), induct on the number of types with score
+above $t$. If there are none the refusal price is optimal. Otherwise let
+$y$ be the smallest score strictly above $t$. The strict optimizer at $t$
+and the weak optimizer at $y$ admit identical types, so they are the same
+price $p$. Moving from $y$ down to $t$ increases both sides by $(y-t)Q_p$.
+This proves the identity. For any support price $p$, set $t=\phi(p)$.
+The excess on the admitted set equals the full positive excess by
+monotonicity. Use $R_p-tQ_p\le F(t)$ and add $tQ_p$. The same calculation
+is exact for the two extreme optimizers at any $t$.
+
+\lead{Implementation}
+Offer the least optimizer with probability $b$ and the greatest otherwise.
+Values equal to a money price buy. This yields sale probability $q_i$ and
+expected payment $e_i$ for $X_i=\phi_i(v_i)$. A common score threshold
+generally requires different money prices across buyers.
+\pin{\id{Buyer.thresholds}, \id{Buyer.call}, \id{Buyer.frontier}, \id{Buyer.ceiling}, \id{implement}.}
+
+\pg{07 \quad OPTIMAL AUCTIONS}{What the revenue benchmark means}
+\lead{Theorem 6}
+For independent finite buyers as above, let $M_k=\E B_k(\phi_1(v_1),\dots,
+\phi_n(v_n))$. A deterministic dominant-strategy incentive-compatible
+(DSIC), ex-post individually rational (IR) auction attains $M_k$, and none
+in this class beats it. The same ceiling applies to Bayesian incentive-compatible
+(BIC), interim IR payments with feasible interim service probabilities as
+specified below.
+
+\lead{Deterministic upper bound}
+Hold opponents fixed. Incentive compatibility implies that winners form an
+upper set and pay the same amount. IR bounds their payment by the smallest
+winning value. Losers pay at most zero. If no type wins the expected payment
+is nonpositive. Otherwise (7) bounds conditional expected revenue by the
+virtual score of the winners in expectation. Independence leaves the own
+law unchanged on each slice. Summing and using the ex-post capacity bound
+gives $M_k$.
+
+\lead{Attainment}
+Use the deterministic maximizing vector for $B_k$ and charge each winner
+its smallest winning value given the others. An increase in one score
+strictly improves every vector serving that buyer relative to every vector
+excluding it. Equal scores leave the choice invariant. Thus the winning
+set on each slice is a union of complete score levels above a cutoff,
+including its bottom level. The weak optimizer in Theorem 5 implements it
+exactly. Critical payments are truthful and IR, and attain the conditional
+upper bound. Integrating gives equality.
+
+\lead{Interim extension}
+Let $u(x),P(x)$ denote service probability and payment conditional on own
+type. Incentives imply monotonicity and the downward inequalities
+$x u(x)-P(x)\ge x u(y)-P(y)$ for $y\le x$. If $z$ is the first positive
+service point, subtract $u(z)\ind_{x\ge z}$ from service and
+$zu(z)\ind_{x\ge z}$ from payments. The residual remains nonnegative in
+service and monotone. Above the cut, IR follows by comparing to $z$.
+For $y<z\le x$ chain the comparisons through $z$ using $u(y)=0$.
+Induction on the positive set and (7) give $\E P\le\E[\phi u]$.
+
+The formal consistency condition requires a finite lottery over feasible
+allocation rules reproducing aggregate own-type weighted service for
+every test $f(i,x)$ indexed by buyer law and type. Applying it to
+$f(i,x)=\phi_i(x)$ and bounding each realized vector gives the ceiling.
+The code takes this consistency relation as a hypothesis.
+\pin{\id{payment_rule}, \id{stable_win}, \id{auction}, \id{interim}, \id{bayes_bound}.}
+
+\pg{08 \quad EQUALITY}{When do posted prices match the auction?}
+\lead{Theorem 7}
+On independent ironed scores, the offers of Theorem 5 earn $A_k$. With
+one unit, $t=M_1/2$ and weak acceptance guarantee $M_1/2$. For $k\ge2$,
+the rule (2) earns at least $R_{n,k}M_k$ in every fixed order. The following
+identity characterizes the exact competitive fraction for any $t,b$.
+
+For a suffix $S$ of future score laws write $W_j(S)$ for its offline value.
+At arrival $i$ define $\ell_i(0)=0$ and, for $j>0$, define
+\[
+ \ell_i(j)=W_j(i,S)-(1-q_i)W_j(S)-q_iW_{j-1}(S)-e_i. \tag{8}
+\]
+Here $W_j(i,S)$ includes the current buyer. With $J_i=k-\min(k,N_i)$
+remaining just before that arrival, set $C_i=\E[\ell_i(J_i)]$. Then
+\[
+ M_k-A_k=\sum_i C_i,\qquad C_i\ge0 . \tag{9}
+\]
+In particular $A_k=M_k$ exactly when every $C_i$ vanishes. For any $r$,
+\[
+ A_k\ge rM_k\quad\Longleftrightarrow\quad \sum_i C_i\le(1-r)M_k.
+\]
+This statement avoids division when $M_k=0$.
+
+\lead{Proof}
+Before stockout the fresh offer and type are independent of the past.
+Theorem 5 identifies their expected payment and transition probability,
+so Theorems 1 and 4 apply. For (8), on any realized future the prophet
+takes the better of skipping and receiving $X_i$ plus the optimum with
+one less unit. This dominates a mixture with weights $1-g(X_i)$ and
+$g(X_i)$. Average over the independent suffix and buyer to get
+$\ell_i(j)\ge0$. The expected offline continuation value just before the
+decision therefore equals the current expected payment, the expected
+continuation after the decision, and the loss $C_i$ added together.
+Summing cancels the intermediate continuation values.
+
+\lead{Why the test uses reach probabilities}
+A poor decision at an inventory level that never occurs has zero cost.
+Testing all states without their reach probabilities would impose a
+stronger condition than equality requires. Conversely, losses at different
+arrivals cannot cancel. The audit checks both directions of (9) through
+the recursive sum over all cuts in the list.
+\pin{\id{cash_half}, \id{cash_multi}, \id{loss_pos}, \id{telescope}, \id{clean}, \id{equivalence}.}
+
+\pg{09 \quad SENSITIVITY}{Order and the marginal unit}
+\lead{Theorem 8}
+Fix the rule $(t,b)$. At a pair of consecutive arrivals $i,j$, let $D$
+be the probability that exactly one unit remains before the pair. Then
+\[
+ A_k(i,j)-A_k(j,i)=D(q_j e_i-q_i e_j). \tag{10}
+\]
+With at least two units left both offers can proceed. With none left the
+pair has no effect. With one unit left, the two expressions are
+$e_i+(1-q_i)e_j$ and $e_j+(1-q_j)e_i$. The distribution of remaining
+capacity after the pair is identical in both orders. This proves (10).
+In particular, if both sale probabilities are positive the sign is governed
+by the difference in expected score per sale, multiplied by $Dq_iq_j$.
+For any two permutations under (2), the gain from reordering is at most
+$(1-a)W_k$ by (1) and the offline ceiling.
+
+\lead{Capacity with the price held fixed}
+Denote availability by $a_k=\Pp(N<k)$. Coupling both capacities to the same
+potential acceptances gives $m_{k+1}-m_k=1-a_{k+1}$. Consequently
+\[
+ 0\le A_{k+1}-A_k-t(1-a_{k+1})\le(1-a_k)H . \tag{11}
+\]
+Indeed, every pre-arrival reach probability increases weakly. The old
+expected excess was at least $a_kH$ and the new one is at most $H$.
+Reoptimizing prices between the two capacities would change $N$.
+
+\lead{A three-buyer calculation}
+Take a certain value one, a value four with probability $1/4$ and zero
+otherwise, and values $(1,2,8)$ with masses $(1/2,1/6,1/3)$. The last
+buyer has ironed scores $(-5/2,-5/2,8)$. The weak score threshold one
+offers money prices $(1,4,8)$. Direct enumeration over all six orders gives
+\begin{center}
+\begin{tabular}{crrr}
+\toprule
+Units & Optimal revenue & Lowest posted & Highest posted\\
+\midrule
+1 & $23/6$ & $1$ & $23/6$\\
+2 & $55/12$ & $4$ & $55/12$\\
+3 & $14/3$ & $14/3$ & $14/3$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The fixed illustrative threshold fails the half guarantee in the first
+row. Theorem 1 prescribes $23/12$ for this revenue benchmark. At three
+units the offers never compete for the last slot.
+\pin{\id{adjacent}, \id{walk_perm}, \id{robust}, \id{capacity}, \id{scarcity}.}
+
+\pg{10 \quad FORMAL RECORD}{Granular assumptions and proof boundaries}
+The tables identify the assumptions of the main results. The accompanying
+\id{ASSUMPTIONS.md} records the full Lean type of every theorem, including
+the auxiliary algebra. All names are in the \id{Posted} namespace.
+
+\lead{Primitive types}
+A law $L_i$ has a finite set of real scores, a real weight function,
+nonnegative weights on that set and total mass one. A buyer $D_i$ also
+requires positive weight and nonnegative value on its support. Lists $L,D$
+may be empty. Natural capacity $k$ may be zero unless restricted. A real
+tie parameter is denoted by $b$, with $B$ abbreviating $0\le b\le1$.
+$G=m-ka$. Conditions in separate rows are local to that row.
+
+\begin{center}\small
+\renewcommand{\arraystretch}{1.23}
+\begin{tabular}{@{}p{.39\linewidth}p{.55\linewidth}@{}}
+\toprule
+Declaration & Arguments and additional premises\\
+\midrule
+\id{half}, \id{order_half} & $L,B$. First takes $t=W_1/2$. Second takes $L$ permuted to $M$.\\
+\id{witness}, \id{sharp} & $0<p<1$ for the family. $r>1/2$ for existence of a violating list.\\
+\id{decomposition}, \id{splitEarn} & Real $t,b$ unrestricted. First takes $k,L$, second one law.\\
+\id{dual}, \id{rent_bound} & $k,L$ with $t\ge0$ for the first. $k,L,t,B$ for the second.\\
+\id{guarantee} & $k,L,B$, $t,r\ge0$, $rk\le m$, $r\le a$.\\
+\id{select_price} & Just $k,L$. The threshold and tie parameter are outputs.\\
+\id{priced} & $k,L,B$, $t\ge0$, and $t=0$ or $G=0$.\\
+\id{variance}, \id{lower} & $k,L,t,B$. The lower bound also assumes $a>0$.\\
+\id{cubic} & $k>0,L,t,B,G\le0$.\\
+\id{rate_bound} & Real $n\ge0,k>0$, $1/2\le a\le1$ and the cubic inequality (4).\\
+\id{test_bound} & Real $n,k>0$, $0\le a\le1$, $z\ge0$ and inequalities (4), (5), using only the cubic part of (4).\\
+\id{abundant} & $L,k,B$ with $n\le k$. Uses $t=0$.\\
+\id{multi}, \id{rate_gt} & First takes $L,k\ge2$. Second takes real $n\ge0,k\ge2$.\\
+\bottomrule
+\end{tabular}
+\end{center}
+The formalization stores the offline optimum as a finite recursion, so
+no measurable selection, density, continuity of a distribution or exchange
+of infinite limits is assumed. The intermediate value argument concerns
+only a real mixing probability. It establishes existence even when an
+exact root cannot be represented by a rational number.
+
+\pg{11 \quad FORMAL RECORD}{Incentives, feasibility and order}
+\begin{center}\small
+\renewcommand{\arraystretch}{1.23}
+\begin{tabular}{@{}p{.39\linewidth}p{.55\linewidth}@{}}
+\toprule
+Declaration & Arguments and additional premises\\
+\midrule
+\id{Buyer.thresholds}, \id{Buyer.frontier} & One buyer, real $t$, Boolean weak versus strict cutoff.\\
+\id{Buyer.call}, \id{Buyer.ceiling} & First takes a maximizing menu price at cost $t$. Second takes any support price.\\
+\id{implement}, \id{quote_exists} & One buyer or a buyer list and real $t,b$. Identities hold algebraically, with $B$ needed for randomization.\\
+\id{cash_identity} & List of quotes, $k,t,b$, each quote satisfying \id{valid} for these $t,b$.\\
+\id{auction} & $D,k$. The upper bound quantifies over feasible Boolean allocations and \id{Truth false} payments. Existence supplies both.\\
+\id{interim}, \id{bayes_bound} & One buyer with \id{Bic}. For multiple buyers each \id{Row} bundles \id{Bic} and \id{Marginals} is required at $k$.\\
+\id{cash_half}, \id{cash_multi} & $D$ for one unit. $D,k\ge2$ for multiple units. Quotes and a guarantee for every permutation are outputs.\\
+\id{revenue_witness} & $0<p<1$. Its universal upper bound takes arbitrary $t$ and $B$.\\
+\id{identity}, \id{equivalence} & First takes $L,k,t,b$. Second takes $D,k,t,B$ and covers every real ratio $r$.\\
+\id{adjacent}, \id{robust} & Arbitrary prefix, suffix, pair, $k,t,b$ for the swap identity. For robustness, a permutation, $B$, $t\ge0$ and $t=0$ or $G=0$.\\
+\id{capacity}, \id{scarcity} & $k,L,t,B$. Both compare the same rule at consecutive capacities.\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\lead{Reading the predicates}
+\id{Truth false} enforces own-support DSIC and IR for every fixed rival list.
+The Boolean flag disables an additional payment equality used for
+attainment. \id{Bic} includes nonnegative service, interim IR and all
+pairwise incentive inequalities. \id{Marginals} tests service against
+functions of law and type. Buyers sharing a law can be aggregated in this
+test, which suffices for the revenue ceiling. The converse feasibility
+problem remains outside the proof. A quote satisfies \id{valid} when the two
+menu prices implement the cutoffs and reproduce the two single-buyer
+expectations. Their existence is proved independently.
+
+\pg{12 \quad CONTEXT}{Related results and reproducibility}
+\lead{Position in the literature}
+The classical Krengel--Sucheston--Garling result and Samuel-Cahn's
+threshold theorem [1] motivate the one-unit benchmark. We use the
+price--surplus proof associated with Kleinberg and Weinberg [2]. An
+independent Lean development already treats the one-unit guarantee and
+sharpness [7]. The common-price balancing principle comes from [3].
+Jiang, Ma and Zhang [4] establish optimal static-policy results.
+Our contribution focuses on a finite-$n$ moment certificate, exact loss
+accounting and their machine-checked connection to finite menus. We do
+not assert priority for the underlying classical inequalities.
+
+Myerson [5] supplies the auction benchmark. For a modern discrete treatment
+see [6]. The finite proof here uses maximum and minimum slopes on menu
+points and keeps the treatment of an entire ironed level explicit. Serving
+only part of a level without tracking the corresponding payments could
+break the revenue identity.
+
+\lead{Reproduction}
+The proof package uses Lean 4.33.1 with Mathlib and a pinned dependency
+manifest. All 100 audited theorems depend only on
+\id{propext}, \id{Classical.choice} and \id{Quot.sound}. The companion
+Python program recomputes critical payments by enumerating reports, tests
+228 auction instances and 2,280 policies, and generates the two figures.
+Arithmetic is rational through the final conversion to drawing coordinates.
+The examples illustrate the proofs. Their enumeration is finite and does
+not certify a worst case over distributions.
+
+\lead{References}\par
+\begingroup\small\raggedright\setlength{\parskip}{4pt}
+\noindent[1] E. Samuel-Cahn (1984). Comparison of threshold stop rules and maximum
+for independent nonnegative random variables. \emph{Annals of Probability}
+12, 1213--1216. \href{https://doi.org/10.1214/aop/1176993150}{doi:10.1214/aop/1176993150}.
+
+\noindent[2] R. Kleinberg and S. M. Weinberg (2012). Matroid prophet inequalities.
+\emph{STOC}. \href{https://arxiv.org/abs/1201.4764}{arXiv:1201.4764}.
+
+\noindent[3] S. Chawla, N. Devanur and T. Lykouris. Static pricing for multi-unit
+prophet inequalities. \href{https://arxiv.org/abs/2007.07990}{arXiv:2007.07990}.
+
+\noindent[4] J. Jiang, W. Ma and J. Zhang. Tightness without counterexamples.
+A new approach and new results for prophet inequalities.
+\href{https://arxiv.org/abs/2205.00588}{arXiv:2205.00588}.
+
+\noindent[5] R. B. Myerson (1981). Optimal auction design.
+\emph{Mathematics of Operations Research} 6, 58--73.
+\href{https://doi.org/10.1287/moor.6.1.58}{doi:10.1287/moor.6.1.58}.
+
+\noindent[6] Y. Giannakopoulos and J. Hahn. Discrete single-parameter optimal auction
+design. \href{https://arxiv.org/abs/2406.08125}{arXiv:2406.08125}.
+
+\noindent[7] Cslib Frontier. \href{https://www.cslib.io/cslib-frontier/CslibFrontier/Probability/OptimalStopping/Prophet.html}{Prophet inequalities in Lean, probability and optimal stopping library}.
+\endgroup
+\end{document}
